@@ -785,8 +785,41 @@ const META_COLUMNS = {
   lastName: 'last_name',
 };
 
+// The holiday lead form (Keepsake Video / Office Holiday tabs) uses a different
+// header from the original Meta form: full_name, work_email, phone_number,
+// company_name, what_are_you_planning, event_date, event_location, guest_count,
+// favourite_activation. Detected by the work_email column.
+function mapMetaHolidayRow(rowObj) {
+  const name = pick(rowObj, ['full_name']);
+  const email = pick(rowObj, ['work_email']);
+  if (!email && !name) return null;
+  const location = pick(rowObj, ['event_location']);
+  const activation = pick(rowObj, ['favourite_activation']);
+  return {
+    submissionId: pick(rowObj, ['id']) ? `meta:${pick(rowObj, ['id'])}` : '',
+    source: 'Meta Ads',
+    name,
+    company: pick(rowObj, ['company_name']),
+    email,
+    phone: stripPhonePrefix(pick(rowObj, ['phone_number'])),
+    location,
+    interest: activation,
+    eventType: pick(rowObj, ['what_are_you_planning']),
+    eventDate: pick(rowObj, ['event_date']),
+    guestCount: pick(rowObj, ['guest_count']),
+    campaign: pick(rowObj, ['campaign_name']),
+    extra: '',
+    status: 'New',
+    owner: '',
+    notes: '',
+    nextFollowUp: 'Yes',
+    dateReceived: parseDateReceived(pick(rowObj, ['created_time'])),
+  };
+}
+
 function mapMetaAdsRow(rowObj) {
   if (isMetaTestRow(rowObj)) return null;
+  if (Object.keys(rowObj).some((k) => k.trim() === 'work_email')) return mapMetaHolidayRow(rowObj);
 
   const name = [pick(rowObj, [META_COLUMNS.firstName]), pick(rowObj, [META_COLUMNS.lastName])].filter(Boolean).join(' ');
   const email = pick(rowObj, [META_COLUMNS.email]);
@@ -841,27 +874,30 @@ function mapGenericCsvRow(rowObj, sourceName) {
 
 async function syncCsvSheet(envVar, sourceName) {
   console.log(`syncCsvSheet(${sourceName}): starting`);
-  const url = process.env[envVar];
-  if (!url) return recordStatus(sourceName, { ok: null, error: 'not configured', count: 0 });
+  // One or more CSV URLs (one per tab), separated by commas or whitespace.
+  const urls = String(process.env[envVar] || '').split(/[\s,]+/).filter(Boolean);
+  if (!urls.length) return recordStatus(sourceName, { ok: null, error: 'not configured', count: 0 });
   try {
-    const res = await fetchWithTimeout(url);
-    if (!res.ok) throw new Error(`CSV fetch HTTP ${res.status}`);
-    const text = await res.text();
-    const rows = parseCSV(text);
-    if (rows.length < 2) return recordStatus(sourceName, { ok: true, count: 0 });
-    const header = rows[0].map((h) => h.trim());
     let total = 0;
-    for (let i = 1; i < rows.length; i++) {
-      const rowObj = {};
-      header.forEach((h, idx) => { rowObj[h] = rows[i][idx] || ''; });
+    for (const url of urls) {
+      const res = await fetchWithTimeout(url);
+      if (!res.ok) throw new Error(`CSV fetch HTTP ${res.status}`);
+      const text = await res.text();
+      const rows = parseCSV(text);
+      if (rows.length < 2) continue;
+      const header = rows[0].map((h) => h.trim());
+      for (let i = 1; i < rows.length; i++) {
+        const rowObj = {};
+        header.forEach((h, idx) => { rowObj[h] = rows[i][idx] || ''; });
 
-      const lead = sourceName === 'Meta Ads'
-        ? mapMetaAdsRow(rowObj)
-        : mapGenericCsvRow(rowObj, sourceName);
-      if (!lead) continue;
+        const lead = sourceName === 'Meta Ads'
+          ? mapMetaAdsRow(rowObj)
+          : mapGenericCsvRow(rowObj, sourceName);
+        if (!lead) continue;
 
-      await upsertAndPush(lead);
-      total++;
+        await upsertAndPush(lead);
+        total++;
+      }
     }
     recordStatus(sourceName, { ok: true, count: total });
     console.log(`syncCsvSheet(${sourceName}): done (${total} rows)`);

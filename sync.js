@@ -843,6 +843,7 @@ function mapMetaRobotRow(rowObj) {
     interest: 'Event robot (Holiday Robot Form)',
     eventType: pick(rowObj, [ROBOT_EVENT_COLUMN]),
     eventDate: isoDate,
+    eventTime: pick(rowObj, ['start_time_or_time_of_event', 'start_time', 'event_time']),
     campaign: pick(rowObj, ['campaign_name']),
     extra: when && !isoDate ? `Event date: ${when}` : '',
     status: 'New',

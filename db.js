@@ -334,6 +334,7 @@ const DMA_WIX_SOURCE = /^Wix Form - /i;
 // or backdated one.
 function computeTarget(data) {
   const source = data.source || '';
+  if (data.target === 'DMA') return 'DMA'; // a mapper that knows the form is DMA's
   if (source === 'CheckCherry') return 'CHECKCHERRY';
   if (source === 'Chat Lead') {
     const dateReceived = data.dateReceived || new Date().toISOString().slice(0, 10);

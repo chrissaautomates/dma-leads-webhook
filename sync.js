@@ -818,9 +818,45 @@ function mapMetaHolidayRow(rowObj) {
   };
 }
 
+// "Holiday Robot Form" (DMA Events Page): detected by its robots question. Always a
+// DMA lead, even though the wording is about robots (see computeTarget in db.js).
+const ROBOT_EVENT_COLUMN = 'what_kind_of_event_will_you_be_using_the_robots_for?';
+
+function mapMetaRobotRow(rowObj) {
+  const name = [pick(rowObj, ['first_name']), pick(rowObj, ['last_name'])].filter(Boolean).join(' ');
+  const email = pick(rowObj, ['email']);
+  if (!email && !name) return null;
+  const when = pick(rowObj, ['when_is_your_event?']);
+  const isoDate = toIsoDate(when, { order: 'mdy' });
+  const city = pick(rowObj, ['city']);
+  const id = pick(rowObj, ['id']);
+  return {
+    submissionId: id ? `meta:${id}` : '',
+    target: 'DMA',
+    source: 'Meta Ads',
+    name,
+    company: pick(rowObj, ['company_name']),
+    email,
+    phone: stripPhonePrefix(pick(rowObj, ['phone'])),
+    location: city,
+    city,
+    interest: 'Event robot (Holiday Robot Form)',
+    eventType: pick(rowObj, [ROBOT_EVENT_COLUMN]),
+    eventDate: isoDate,
+    campaign: pick(rowObj, ['campaign_name']),
+    extra: when && !isoDate ? `Event date: ${when}` : '',
+    status: 'New',
+    owner: '',
+    notes: '',
+    nextFollowUp: 'Yes',
+    dateReceived: parseDateReceived(pick(rowObj, ['created_time'])),
+  };
+}
+
 function mapMetaAdsRow(rowObj) {
   if (isMetaTestRow(rowObj)) return null;
   if (Object.keys(rowObj).some((k) => k.trim() === 'work_email')) return mapMetaHolidayRow(rowObj);
+  if (Object.keys(rowObj).some((k) => k.trim() === ROBOT_EVENT_COLUMN)) return mapMetaRobotRow(rowObj);
 
   const name = [pick(rowObj, [META_COLUMNS.firstName]), pick(rowObj, [META_COLUMNS.lastName])].filter(Boolean).join(' ');
   const email = pick(rowObj, [META_COLUMNS.email]);

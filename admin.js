@@ -247,6 +247,8 @@ function renderRow(lead, rowNumber, returnView) {
   const leadLines = [esc(lead.name)];
   if (lead.company) leadLines.push(`<span class="subtext">${esc(lead.company)}</span>`);
 
+  if (lead.event_time) leadLines.push(`<span class="subtext">Start time: ${esc(lead.event_time)}</span>`);
+
   const notesPreviewId = `notes-preview-${lead.id}`;
   const notesEditId = `notes-edit-${lead.id}`;
   const interestId = `interest-${lead.id}`;
@@ -444,6 +446,7 @@ function renderPage(target, leads) {
         <div><label>Email</label><input name="email" type="email"></div>
         <div><label>Phone</label><input name="phone"></div>
         <div><label>Location</label><input name="location"></div>
+        <div><label>Start time / Time of event</label><input name="eventTime" placeholder="e.g. 6:00 PM"></div>
         <div><label>Source</label><input name="source" value="Manual entry"></div>
         <div><label>Interest / Request</label><input name="interest"></div>
         <div><label>Owner</label><input name="owner"></div>
@@ -792,7 +795,7 @@ router.post('/add', (req, res) => {
 router.get('/export.csv', (req, res) => {
   const target = resolveView(req.query.target);
   const leads = target === 'ANALYTICS' ? [] : leadsForTab(target);
-  const cols = ['id', 'date_received', 'source', 'name', 'company', 'email', 'phone', 'location', 'interest', 'status', 'owner', 'notes', 'next_follow_up', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+  const cols = ['id', 'date_received', 'source', 'name', 'company', 'email', 'phone', 'location', 'interest', 'status', 'owner', 'notes', 'next_follow_up', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'event_time'];
   const csvEscape = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
   const lines = [cols.join(',')].concat(
     leads.map((l) => cols.map((c) => csvEscape(l[c])).join(','))

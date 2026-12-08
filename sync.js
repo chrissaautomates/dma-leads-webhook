@@ -806,6 +806,7 @@ function mapMetaHolidayRow(rowObj) {
     interest: activation,
     eventType: pick(rowObj, ['what_are_you_planning']),
     eventDate: pick(rowObj, ['event_date']),
+    eventTime: pick(rowObj, ['start_time_or_time_of_event', 'start_time', 'event_time']),
     guestCount: pick(rowObj, ['guest_count']),
     campaign: pick(rowObj, ['campaign_name']),
     extra: '',

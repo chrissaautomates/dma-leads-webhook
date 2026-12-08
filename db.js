@@ -88,6 +88,7 @@ UTM_COLUMNS.forEach((col) => {
 const SHAPE_COLUMNS = [
   'event_date', 'event_type', 'guest_count', 'budget_range', 'city',
   'secondary_interest', 'lead_type', 'marketing_consent', 'campaign',
+  'event_time', // start time as the lead typed it
   'extra', // form answers no field could take (kept off `notes`, which staff edit and syncs would overwrite)
 ];
 const columnsNow = db.prepare(`PRAGMA table_info(leads)`).all().map((c) => c.name);
@@ -261,12 +262,12 @@ const insertLead = db.prepare(`
   INSERT INTO leads (
     target, date_received, source, name, company, email, phone, location, interest,
     status, owner, notes, next_follow_up, utm_source, utm_medium, utm_campaign, utm_content, utm_term, ghl_pushed, gclid, gbraid, wbraid, origin, cc_source,
-    event_date, event_type, guest_count, budget_range, city, secondary_interest, lead_type, marketing_consent, campaign, extra
+    event_date, event_type, guest_count, budget_range, city, secondary_interest, lead_type, marketing_consent, campaign, extra, event_time
   )
   VALUES (
     @target, @date_received, @source, @name, @company, @email, @phone, @location, @interest,
     @status, @owner, @notes, @next_follow_up, @utm_source, @utm_medium, @utm_campaign, @utm_content, @utm_term, @ghl_pushed, @gclid, @gbraid, @wbraid, @origin, @cc_source,
-    @event_date, @event_type, @guest_count, @budget_range, @city, @secondary_interest, @lead_type, @marketing_consent, @campaign, @extra
+    @event_date, @event_type, @guest_count, @budget_range, @city, @secondary_interest, @lead_type, @marketing_consent, @campaign, @extra, @event_time
   )
 `);
 
@@ -296,6 +297,7 @@ const updateLeadFields = db.prepare(`
     marketing_consent = COALESCE(NULLIF(@marketing_consent, ''), marketing_consent),
     campaign = COALESCE(NULLIF(@campaign, ''), campaign),
     extra = COALESCE(NULLIF(@extra, ''), extra),
+    event_time = COALESCE(NULLIF(@event_time, ''), event_time),
     updated_at = datetime('now')
   WHERE id = @id
 `);
@@ -362,7 +364,7 @@ function shapeParams(data) {
     event_date: v(data.eventDate), event_type: v(data.eventType), guest_count: v(data.guestCount),
     budget_range: v(data.budgetRange), city: v(data.city), secondary_interest: v(data.secondaryInterest),
     lead_type: v(data.leadType), marketing_consent: v(data.marketingConsent), campaign: v(data.campaign),
-    extra: v(data.extra),
+    extra: v(data.extra), event_time: v(data.eventTime),
     gclid: v(data.gclid), gbraid: v(data.gbraid), wbraid: v(data.wbraid),
     origin: v(data.origin), cc_source: v(data.ccSource),
   };
@@ -525,7 +527,7 @@ function addLeadFromAdmin(fields) {
     utm_content: fields.utm_content || '',
     utm_term: fields.utm_term || '',
     ghl_pushed: 'excluded_source', // manual entries are never pushed to GHL
-    ...shapeParams({}),
+    ...shapeParams({ eventTime: fields.eventTime }),
   });
   return info.lastInsertRowid;
 }
